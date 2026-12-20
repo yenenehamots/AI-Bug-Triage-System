@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Bug Reports | Bug Triage</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            padding: 30px 20px;
+            margin: 0;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 3px 12px #00000008;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #1e3a8a;
+            margin: 0;
+        }
+
+        .back-link {
+            background: #5145e5;
+            color: white;
+            padding: 13px 20px;
+            text-decoration: none;
+            border-radius: 9px;
+            white-space: nowrap;
+            font-size: 14px;
+        }
+
+        .back-link:hover {
+            background: #4338ca;
+        }
+
+        .submit-link {
+            display: inline-block;
+            background: #5145e5;
+            color: white;
+            padding: 11px 17px;
+            border-radius: 8px;
+            text-decoration: none;
+            margin: 15px 0;
+        }
+
+        .submit-link:hover {
+            background: #4338ca;
+        }
+
+        .bug {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            background: #ffffff;
+        }
+
+        .bug h3 {
+            color: #2563eb;
+            margin-top: 0;
+        }
+
+        .info {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .empty {
+            color: #64748b;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .message {
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 7px;
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>Submitted Bug Reports</h1>
+
+        <a href="{{ url_for('home') }}" class="back-link">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <p>All bug reports stored in our database.</p>
+
+    <a href="{{ url_for('submit_bug') }}" class="submit-link">
+        + Submit Another Bug
+    </a>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    {% if bugs %}
+
+        {% for bug in bugs %}
+
+            <div class="bug">
+
+                <h3>
+                    #{{ bug['id'] }} - {{ bug['title'] }}
+                </h3>
+
+                <p>{{ bug['description'] }}</p>
+
+                <p class="info">
+                    Severity: {{ bug['severity'] }}
+                </p>
+
+                <p class="info">
+                    Priority: {{ bug['priority'] }}
+                </p>
+
+                <p class="info">
+                    Status: {{ bug['status'] }}
+                </p>
+
+                <p class="info">
+                    Submitted: {{ bug['created_at'] }}
+                </p>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p class="empty">
+            No bug reports have been submitted yet.
+        </p>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Submit Bug Report | Bug Triage</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            padding: 40px 20px;
+            margin: 0;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 3px 12px #00000008;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: #1e3a8a;
+            margin: 0;
+        }
+
+        .back-link {
+            background: #5145e5;
+            color: white;
+            padding: 13px 20px;
+            text-decoration: none;
+            border-radius: 9px;
+            white-space: nowrap;
+            font-size: 14px;
+        }
+
+        .back-link:hover {
+            background: #4338ca;
+        }
+
+        label {
+            display: block;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #6258e8;
+        }
+
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 13px 22px;
+            background: #5145e5;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #4338ca;
+        }
+
+        .message {
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 7px;
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .info {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .footer {
+            margin-top: 25px;
+            color: #64748b;
+        }
+
+        .footer a {
+            color: #5145e5;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>Submit a Bug Report</h1>
+
+        <a href="{{ url_for('home') }}" class="back-link">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <p>Describe the software problem you encountered.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('submit_bug') }}">
+
+        <label for="title">Bug Title</label>
+
+        <input
+            type="text"
+            id="title"
+            name="title"
+            placeholder="Example: Login page crashes"
+            maxlength="200"
+            required
+        >
+
+        <label for="description">Bug Description</label>
+
+        <textarea
+            id="description"
+            name="description"
+            placeholder="Explain what happened..."
+            required
+        ></textarea>
+
+        <button type="submit">
+            Submit Bug Report
+        </button>
+
+    </form>
+
+    <div class="footer">
+        <a href="{{ url_for('view_bugs') }}">View Submitted Bug Reports</a>
+    </div>
+
+</div>
+
+</body>
+</html>

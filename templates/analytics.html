@@ -1,0 +1,452 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Analytics | Bug Triage</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f6fa;
+            color: #1e293b;
+        }
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            position: fixed;
+            background: #111827;
+            color: white;
+            padding: 25px 20px;
+        }
+
+        .brand {
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 55px;
+        }
+
+        .brand span { color: #818cf8; }
+
+        .menu-title {
+            color: #94a3b8;
+            font-size: 13px;
+            margin: 25px 15px 15px;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 15px;
+            margin-bottom: 8px;
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+        }
+
+        .nav-link:hover, .active {
+            background: #29384d;
+        }
+
+        .main {
+            margin-left: 250px;
+            padding: 35px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            gap: 15px;
+        }
+
+        h1 { margin: 0 0 10px; }
+
+        .subtitle { color: #64748b; }
+
+        .back-link {
+            background: #5145e5;
+            color: white;
+            padding: 13px 20px;
+            text-decoration: none;
+            border-radius: 9px;
+            white-space: nowrap;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .card, .panel {
+            background: white;
+            padding: 24px;
+            border-radius: 15px;
+            box-shadow: 0 3px 12px #00000008;
+            margin-bottom: 25px;
+        }
+
+        .card p { color: #64748b; }
+
+        .number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #6258e8;
+        }
+
+        .charts {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+
+        .chart-container { height: 280px; }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 14px;
+        }
+
+        th {
+            color: #64748b;
+            background: #f8fafc;
+        }
+
+        td { color: #334155; }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .critical, .high {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .major, .medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .minor, .low {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .empty {
+            padding: 30px;
+            text-align: center;
+            color: #94a3b8;
+        }
+
+        .section-heading {
+            margin-top: 0;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar { width: 190px; }
+            .main { margin-left: 190px; padding: 20px; }
+            .cards, .charts { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 600px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .brand { margin-bottom: 20px; }
+
+            .main {
+                margin-left: 0;
+                padding: 15px;
+            }
+
+            .header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+    <div class="brand">AI <span>BugTriage</span></div>
+
+    <div class="menu-title">WORKSPACE</div>
+    <a href="{{ url_for('home') }}" class="nav-link">▦ Dashboard</a>
+    <a href="{{ url_for('submit_bug') }}" class="nav-link">＋ Submit Bug</a>
+    <a href="{{ url_for('view_bugs') }}" class="nav-link">☷ Bug Reports</a>
+
+    <div class="menu-title">SYSTEM</div>
+    <a href="{{ url_for('analytics') }}" class="nav-link active">✦ AI Analytics</a>
+</aside>
+
+<main class="main">
+
+    <div class="header">
+        <div>
+            <h1>AI Analytics</h1>
+            <p class="subtitle">
+                Live analysis of submitted bug reports and AI predictions.
+            </p>
+        </div>
+
+        <a href="{{ url_for('home') }}" class="back-link">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="cards">
+
+        <div class="card">
+            <p>Total Bug Reports</p>
+            <div class="number">{{ total_bugs }}</div>
+        </div>
+
+        <div class="card">
+            <p>Possible Duplicate Matches</p>
+            <div class="number">{{ total_duplicate_matches }}</div>
+        </div>
+
+        <div class="card">
+            <p>Recent Predictions</p>
+            <div class="number">{{ recent_predictions|length }}</div>
+        </div>
+
+    </div>
+
+    <!-- Classification charts -->
+    <div class="charts">
+
+        <div class="panel">
+            <h3>Bug Severity Analysis</h3>
+            <p class="subtitle">Distribution of predicted severity</p>
+
+            <div class="chart-container">
+                <canvas id="severityChart"></canvas>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>Bug Priority Analysis</h3>
+            <p class="subtitle">Distribution of predicted priority</p>
+
+            <div class="chart-container">
+                <canvas id="priorityChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Duplicate detection results -->
+    <div class="panel">
+
+        <h2 class="section-heading">Duplicate Issue Detection Results</h2>
+
+        <p class="subtitle">
+            Possible similar GitHub issues found for submitted bug reports.
+        </p>
+
+        <div class="table-wrapper">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Submitted Bug</th>
+                        <th>Similar GitHub Issue</th>
+                        <th>Repository</th>
+                        <th>Similarity</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for match in duplicate_matches %}
+
+                    <tr>
+                        <td>{{ match.submitted_title }}</td>
+                        <td>{{ match.matched_title }}</td>
+                        <td>{{ match.repository }}</td>
+                        <td>
+                            <strong>{{ match.similarity }}%</strong>
+                        </td>
+                        <td>{{ match.created_at }}</td>
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="5" class="empty">
+                            No duplicate matches available yet.
+                            Submit a new bug report to generate results.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+            </table>
+
+        </div>
+    </div>
+
+    <!-- Recent AI predictions -->
+    <div class="panel">
+
+        <h2 class="section-heading">Recent AI Prediction Results</h2>
+
+        <p class="subtitle">
+            Actual severity and priority predictions for submitted bug reports.
+        </p>
+
+        <div class="table-wrapper">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Bug ID</th>
+                        <th>Bug Title</th>
+                        <th>Predicted Severity</th>
+                        <th>Predicted Priority</th>
+                        <th>Submitted Date</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for bug in recent_predictions %}
+
+                    <tr>
+                        <td>#{{ bug.id }}</td>
+
+                        <td>{{ bug.title }}</td>
+
+                        <td>
+                            <span class="badge {{ bug.severity|lower }}">
+                                {{ bug.severity }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="badge {{ bug.priority|lower }}">
+                                {{ bug.priority }}
+                            </span>
+                        </td>
+
+                        <td>{{ bug.created_at }}</td>
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="5" class="empty">
+                            No prediction records available yet.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+            </table>
+
+        </div>
+    </div>
+
+</main>
+
+<script>
+
+    // Actual severity data from SQLite
+    const severityLabels = {{ severity_data | map(attribute=0) | list | tojson }};
+    const severityValues = {{ severity_data | map(attribute=1) | list | tojson }};
+
+    // Actual priority data from SQLite
+    const priorityLabels = {{ priority_data | map(attribute=0) | list | tojson }};
+    const priorityValues = {{ priority_data | map(attribute=1) | list | tojson }};
+
+    // Severity chart
+    new Chart(document.getElementById("severityChart"), {
+        type: "doughnut",
+
+        data: {
+            labels: severityLabels,
+
+            datasets: [{
+                data: severityValues,
+                backgroundColor: ["#6258e8", "#f59e0b", "#10b981"],
+                borderWidth: 2
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+
+    // Priority chart
+    new Chart(document.getElementById("priorityChart"), {
+        type: "bar",
+
+        data: {
+            labels: priorityLabels,
+
+            datasets: [{
+                label: "Number of Bug Reports",
+                data: priorityValues,
+                backgroundColor: "#6258e8",
+                borderRadius: 6
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+
+</script>
+
+</body>
+</html>
