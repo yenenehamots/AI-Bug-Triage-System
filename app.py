@@ -192,46 +192,69 @@ def submit_bug():
 
         bug_text = title + " " + description
 
-        # Predict severity and priority
-        severity = severity_model.predict([bug_text])[0]
-        priority = priority_model.predict([bug_text])[0].capitalize()
-
-        # Find possible duplicate reports
-        duplicates = find_duplicates(bug_text, top_n=3)
-
+        # Persist first so optional ML/index failures cannot discard a report.
         connection = get_connection()
-
-        # Save the submitted bug
-        cursor = connection.execute(
-            """
-            INSERT INTO bugs (title, description, severity, priority)
-            VALUES (?, ?, ?, ?)
-            """,
-            (title, description, severity, priority)
-        )
-
-        # Get the newly created bug ID
-        new_bug_id = cursor.lastrowid
-
-        # Save possible duplicate matches
-        for bug in duplicates:
-
-            connection.execute(
+        try:
+            cursor = connection.execute(
                 """
-                INSERT INTO duplicate_matches
-                (bug_id, matched_title, repository, similarity)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO bugs (title, description)
+                VALUES (?, ?)
                 """,
-                (
-                    new_bug_id,
-                    bug["title"],
-                    bug["repository"],
-                    bug["similarity"]
-                )
+                (title, description)
             )
+            new_bug_id = cursor.lastrowid
+            connection.commit()
+        finally:
+            connection.close()
 
-        connection.commit()
-        connection.close()
+        severity = "Not predicted"
+        priority = "Not predicted"
+        try:
+            severity = str(severity_model.predict([bug_text])[0])
+            priority = str(priority_model.predict([bug_text])[0]).capitalize()
+            connection = get_connection()
+            try:
+                connection.execute(
+                    "UPDATE bugs SET severity = ?, priority = ? WHERE id = ?",
+                    (severity, priority, new_bug_id)
+                )
+                connection.commit()
+            finally:
+                connection.close()
+        except Exception:
+            app.logger.exception("Could not predict bug severity/priority")
+
+        # Similarity detection is optional; a missing deployment index must not
+        # prevent the submitted report from being saved.
+        try:
+            duplicates = find_duplicates(bug_text, top_n=3)
+        except Exception:
+            app.logger.exception("Could not find duplicate bug reports")
+            duplicates = []
+
+        if duplicates:
+            connection = get_connection()
+            try:
+                for bug in duplicates:
+                    connection.execute(
+                        """
+                        INSERT INTO duplicate_matches
+                        (bug_id, matched_title, repository, similarity)
+                        VALUES (?, ?, ?, ?)
+                        """,
+                        (
+                            new_bug_id,
+                            bug["title"],
+                            bug["repository"],
+                            bug["similarity"]
+                        )
+                    )
+                connection.commit()
+            except Exception:
+                connection.rollback()
+                app.logger.exception("Could not save duplicate matches")
+            finally:
+                connection.close()
 
         # Display prediction result
         flash(
