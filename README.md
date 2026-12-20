@@ -98,6 +98,22 @@ python app.py
 http://127.0.0.1:5000
 ```
 
-## 10. Conclusion
+## 10. Deploying on Render
+
+Set the web service build command to:
+
+```bash
+pip install -r requirements.txt && python -m src.build_duplicate_index
+```
+
+Set the start command to:
+
+```bash
+gunicorn app:app
+```
+
+The build command prepares the duplicate-detection index before the service starts, avoiding a long delay on the first bug submission.
+
+## 11. Conclusion
 
 The project demonstrates how machine learning and text similarity techniques can support software bug management. It provides automated predictions and similarity suggestions to help development teams organize and review bug reports.

@@ -2,17 +2,16 @@
 import pandas as pd
 from pathlib import Path
 from functools import lru_cache
+import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import linear_kernel
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_PATH = BASE_DIR / "data" / "processed" / "github_bug_reports.csv.gz"
+INDEX_PATH = BASE_DIR / "data" / "processed" / "duplicate_index.joblib"
 
 
-@lru_cache(maxsize=1)
-def load_index():
-    """Load the dataset and build the TF-IDF index only once."""
-
+def build_index():
     df = pd.read_csv(DATA_PATH)
 
     texts = df["text"].fillna("").tolist()
@@ -26,6 +25,15 @@ def load_index():
     vectors = vectorizer.fit_transform(texts)
 
     return df, vectorizer, vectors
+
+
+@lru_cache(maxsize=1)
+def load_index():
+    """Load the prepared index, or build it once for local development."""
+    if INDEX_PATH.exists():
+        return joblib.load(INDEX_PATH)
+
+    return build_index()
 
 
 def find_duplicates(new_bug_text, top_n=5):

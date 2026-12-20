@@ -6,6 +6,7 @@ bug_triage.db
 *.db
 data/raw/
 data/processed/github_bug_reports.csv
+data/processed/duplicate_index.joblib
 *.bak
 *_backup.*
 *.tmp
