@@ -1,53 +1,55 @@
 
-import pandas as pd
-import numpy as np
-import joblib
-
 from pathlib import Path
-from sklearn.feature_extraction.text import TfidfVectorizer
+from functools import lru_cache
+
+import joblib
+from sklearn.metrics.pairwise import linear_kernel
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-DATA_PATH = BASE_DIR / "data" / "processed" / "github_bug_reports.csv.gz"
 INDEX_PATH = BASE_DIR / "data" / "processed" / "duplicate_index.joblib"
 
 
-def build_index():
+@lru_cache(maxsize=1)
+def load_index():
+    """Load the prepared duplicate detection index."""
 
-    print("Reading a limited dataset...")
+    if not INDEX_PATH.exists():
+        print("WARNING: Duplicate detection index not found.")
+        return None
 
-    df = pd.read_csv(
-        DATA_PATH,
-        usecols=["text", "title", "repo"],
-        nrows=15000
-    )
-
-    df = df.fillna("")
-    df = df.drop_duplicates(subset=["text"])
-
-    print("Preparing text data...")
-
-    vectorizer = TfidfVectorizer(
-        stop_words="english",
-        max_features=5000,
-        ngram_range=(1, 2),
-        dtype=np.float32
-    )
-
-    vectors = vectorizer.fit_transform(df["text"])
-
-    print("Saving compact duplicate index...")
-
-    joblib.dump(
-        (df, vectorizer, vectors),
-        INDEX_PATH,
-        compress=3
-    )
-
-    print("Index created successfully!")
-    print("Number of bug reports:", len(df))
-    print("Saved to:", INDEX_PATH)
+    return joblib.load(INDEX_PATH)
 
 
-if __name__ == "__main__":
-    build_index()
+def find_duplicates(new_bug_text, top_n=5):
+    """Find similar GitHub bug reports."""
+
+    index_data = load_index()
+
+    if index_data is None:
+        return []
+
+    df, vectorizer, vectors = index_data
+
+    new_vector = vectorizer.transform([new_bug_text])
+
+    similarities = linear_kernel(
+        new_vector, vectors
+    ).flatten()
+
+    top_indices = similarities.argsort()[::-1][:top_n]
+
+    results = []
+
+    for index in top_indices:
+
+        if similarities[index] >= 0.10:
+
+            results.append({
+                "title": df.iloc[index]["title"],
+                "repository": df.iloc[index]["repo"],
+                "similarity": round(
+                    float(similarities[index]) * 100, 2
+                )
+            })
+
+    return results
